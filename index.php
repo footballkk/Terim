@@ -1,12 +1,18 @@
 
-
 <?php
+session_start();
+
+$successMessage = $_SESSION['contact_success'] ?? '';
+$errorMessage   = $_SESSION['contact_error'] ?? '';
+
+unset($_SESSION['contact_success']);
+unset($_SESSION['contact_error']);
+
 $conn = new mysqli("localhost", "root", "", "munira");
 
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
-
 $coffee = $conn->query("SELECT * FROM menu_items WHERE category='Coffee' AND is_active=1");
 $breakfast = $conn->query("SELECT * FROM menu_items WHERE category='Breakfast' AND is_active=1");
 ?>
@@ -85,7 +91,7 @@ $breakfast = $conn->query("SELECT * FROM menu_items WHERE category='Breakfast' A
                             </ul>
 
                             <div class="ms-lg-3">
-                                <a class="btn custom-btn custom-border-btn" href="reservation.html">
+                                <a class="btn custom-btn custom-border-btn" href="reservation.php">
                                     Reservation
                                     <i class="bi-arrow-up-right ms-2"></i>
                                 </a>
@@ -93,10 +99,7 @@ $breakfast = $conn->query("SELECT * FROM menu_items WHERE category='Breakfast' A
                         </div>
                     </div>
                 </nav>
-
-
                 <section class="hero-section d-flex justify-content-center align-items-center" id="section_1">
-
                     <div class="container">
                         <div class="row align-items-center">
 
@@ -115,14 +118,10 @@ $breakfast = $conn->query("SELECT * FROM menu_items WHERE category='Breakfast' A
 
                                 <a class="btn custom-btn smoothscroll me-2 mb-2" href="#section_3"><strong>Check Menu</strong></a>
                             </div>
-
                         </div>
                     </div>
-
                     <div class="hero-slides"></div>
                 </section>
-
-
                 <section class="about-section section-padding" id="section_2">
                     <div class="section-overlay"></div>
                     <div class="container">
@@ -159,8 +158,6 @@ $breakfast = $conn->query("SELECT * FROM menu_items WHERE category='Breakfast' A
                         </div>
                     </div>
                 </section>
-
-
                 <section class="barista-section section-padding section-bg" id="barista-team">
                     <div class="container">
                         <div class="row justify-content-center">
@@ -259,33 +256,34 @@ foreach($categories as $cat) {
     if($items->num_rows > 0) {
         echo "<h3 class='text-white mt-4 mb-3'>$cat</h3>";
         while($row = $items->fetch_assoc()) {
-            ?>
-            <div class="menu-block">
-                <div class="d-flex">
-                    <h6><?= $row['name'] ?></h6>
-                    <span class="underline"></span>
-<?php if($row['discount_price']): ?>
-    <strong class="text-white ms-auto">
-        <del><?= $row['price'] ?> birr</del>
-    </strong>
+?>
+        <div class="menu-block d-flex align-items-center mb-4">
+            <img src="uploads/foods/<?= $row['image'] ?>" class="food-thumb me-3">
 
-    <strong class="ms-2 text-white discount-price">
-        <?= $row['discount_price'] ?> birr
-    </strong>
-<?php else: ?>
-    <strong class="ms-auto text-white"><?= $row['price'] ?> birr</strong>
-<?php endif; ?>
+            <div class="flex-grow-1">
+                <div class="d-flex align-items-center">
+                    <h6 class="mb-0"><?= $row['name'] ?></h6>
+                    <span class="underline mx-2"></span>
 
+                    <?php if($row['discount_price']): ?>
+                        <strong class="text-white ms-auto">
+                            <del><?= $row['price'] ?> birr</del>
+                        </strong>
+                        <strong class="ms-2 text-warning fw-bold"><?= $row['discount_price'] ?> birr</strong>
+                    <?php else: ?>
+                        <strong class="ms-auto text-white"><?= $row['price'] ?> birr</strong>
+                    <?php endif; ?>
                 </div>
-                <div class="border-top mt-2 pt-2">
-                    <small><?= $row['description'] ?></small>
-                </div>
+
+                <small class="d-block mt-1 text-white-50"><?= $row['description'] ?></small>
             </div>
-            <?php
+        </div>
+<?php
         }
     }
 }
 ?>
+
 
 
                                 </div>
@@ -416,6 +414,18 @@ foreach($categories as $cat) {
                             </div>
 
                             <div class="col-lg-6 col-12">
+<?php if($successMessage): ?>
+  <div style="background-color: #d4edda; color: #155724; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+    <?= $successMessage ?>
+  </div>
+<?php endif; ?>
+
+<?php if($errorMessage): ?>
+  <div style="background-color: #f8d7da; color: #721c24; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+    <?= $errorMessage ?>
+  </div>
+<?php endif; ?>
+
  <form action="connect_contact.php" method="post" class="custom-form contact-form" role="form">
   <div class="row">
     <div class="col-lg-6 col-12">

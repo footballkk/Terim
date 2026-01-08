@@ -13,10 +13,39 @@ if ($conn->connect_error) die("Connection failed: " . $conn->connect_error);
 // -------------------------
 // Handle Add Food Form
 // -------------------------
-if(isset($_POST['add'])){
-    $stmt = $conn->prepare("INSERT INTO menu_items(name,description,price,discount_price,category) VALUES(?,?,?,?,?)");
-    $stmt->bind_param("ssdds", $_POST['name'], $_POST['desc'], $_POST['price'], $_POST['discount'], $_POST['category']);
-    $stmt->execute();
+if(isset($_POST['add']) && !empty($_POST['name']) && isset($_FILES['food_image']) && $_FILES['food_image']['error'] === 0){
+    
+    $name = $_POST['name'];
+    $category = $_POST['category'];
+
+    // Check for duplicate first
+    $check = $conn->prepare("SELECT id FROM menu_items WHERE name=? AND category=?");
+    $check->bind_param("ss", $name, $category);
+    $check->execute();
+    $check->store_result();
+
+    if($check->num_rows > 0){
+        echo "<div class='alert alert-danger'>Food already exists in this category.</div>";
+    } else {
+        $imageName = time().'_'.basename($_FILES['food_image']['name']);
+        $targetPath = "uploads/foods/".$imageName;
+
+        if(move_uploaded_file($_FILES['food_image']['tmp_name'], $targetPath)){
+            $stmt = $conn->prepare("INSERT INTO menu_items(name,description,price,discount_price,image,category) VALUES(?,?,?,?,?,?)");
+            $stmt->bind_param("ssddss",
+                $name,
+                $_POST['desc'],
+                $_POST['price'],
+                $_POST['discount'],
+                $imageName,
+                $category
+            );
+            $stmt->execute();
+            echo "<div class='alert alert-success'>Food added successfully!</div>";
+        } else {
+            echo "<div class='alert alert-danger'>Failed to upload image.</div>";
+        }
+    }
 }
 
 // -------------------------
@@ -67,7 +96,7 @@ $result2 = $conn->query($sql2);
                     <h5 class="mb-0">Add New Food</h5>
                 </div>
                 <div class="card-body">
-                    <form method="post">
+                    <form method="post"  enctype="multipart/form-data">
                         <div class="mb-3">
                             <input name="name" placeholder="Food Name" class="form-control" required>
                         </div>
@@ -90,6 +119,9 @@ $result2 = $conn->query($sql2);
                                 <option>Drinks</option>
                             </select>
                         </div>
+                        <div class="mb-3">
+    <input type="file" name="food_image" class="form-control" accept="image/*" required>
+</div>
                         <button name="add" class="btn btn-success w-100">Add Food</button>
                     </form>
                 </div>
@@ -115,41 +147,79 @@ $result2 = $conn->query($sql2);
                         <th>Action</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <?php
-                    $menuItems = $conn->query("SELECT * FROM menu_items ORDER BY category, name");
-                    if($menuItems->num_rows > 0){
-                        while($item = $menuItems->fetch_assoc()){
-                            echo "<tr>
-                                <form method='post' action='update_price.php'>
-                                    <td>{$item['id']}</td>
-                                    <td>{$item['name']}</td>
-                                    <td>
-                                        <input type='number' step='0.01' name='price' class='form-control' value='{$item['price']}' required>
-                                    </td>
-                                    <td>
-                                        <input type='number' step='0.01' name='discount_price' class='form-control' value='{$item['discount_price']}'>
-                                    </td>
-                                    <td>{$item['category']}</td>
-                                    <td>
-                                        <input type='hidden' name='id' value='{$item['id']}'>
-                                        <button type='submit' name='update_price' class='btn btn-primary btn-sm'>Update</button>
-                                    </td>
-                                </form>
-                            </tr>";
-                        }
-                    } else {
-                        echo "<tr><td colspan='6' class='text-center'>No menu items found</td></tr>";
-                    }
-                    ?>
-                </tbody>
+                <!-- <tbody> -->
+                    <!-- <?php
+                    // $menuItems = $conn->query("SELECT * FROM menu_items ORDER BY category, name");
+                    // if($menuItems->num_rows > 0){
+                        // while($item = $menuItems->fetch_assoc()){
+                        //     echo "<tr>
+                        //         <form method='post' action='update_price.php'>
+                        //             <td>{$item['id']}</td>
+                        //             <td>{$item['name']}</td>
+                        //             <td>
+                        //                 <input type='number' step='0.01' name='price' class='form-control' value='{$item['price']}' required>
+                        //             </td>
+                        //             <td>
+                        //                 <input type='number' step='0.01' name='discount_price' class='form-control' value='{$item['discount_price']}'>
+                        //             </td>
+                        //             <td>{$item['category']}</td>
+                        //       echo <<<HTML
+                        //      <td>
+                        //   <input type='hidden' name='id' value='{$item['id']}'>
+                        //   <button type='submit' name='update_price' class='btn btn-primary btn-sm mb-1'>Update</button>
+                        //   <a href='delete_food.php?id={$item['id']}' class='btn btn-danger btn-sm mb-1' onclick="return confirm('Are you sure you want to delete this food item?');">Delete</a>
+                        //        </td>
+                        //              HTML;
+                        //         </form>
+                        //     </tr>";
+                    //     }
+                    // } else {
+                    //     echo "<tr><td colspan='6' class='text-center'>No menu items found</td></tr>";
+                    // }
+                    ?> -->
+                <!-- </tbody> -->
+                 <tbody>
+    <?php
+    $menuItems = $conn->query("SELECT * FROM menu_items ORDER BY category, name");
+    if($menuItems->num_rows > 0){
+        while($item = $menuItems->fetch_assoc()){
+            ?>
+            <tr>
+                <form method='post' action='update_price.php'>
+                    <td><?php echo $item['id']; ?></td>
+                    <td><?php echo $item['name']; ?></td>
+                    <td>
+                        <input type='number' step='0.01' name='price' class='form-control' value='<?php echo $item['price']; ?>' required>
+                    </td>
+                    <td>
+                        <input type='number' step='0.01' name='discount_price' class='form-control' value='<?php echo $item['discount_price']; ?>'>
+                    </td>
+                    <td><?php echo $item['category']; ?></td>
+                    <td>
+                        <input type='hidden' name='id' value='<?php echo $item['id']; ?>'>
+                        <button type='submit' name='update_price' class='btn btn-primary btn-sm mb-1'>Update</button>
+                        <a href='delete_food.php?id=<?php echo $item['id']; ?>' 
+                           class='btn btn-danger btn-sm mb-1' 
+                           onclick="return confirm('Are you sure you want to delete this food item?');">
+                           Delete
+                        </a>
+                    </td>
+                </form>
+            </tr>
+            <?php
+        }
+    } else {
+        echo "<tr><td colspan='6' class='text-center'>No menu items found</td></tr>";
+    }
+    ?>
+</tbody>
             </table>
         </div>
     </div>
 </div>
 
         <!-- Reservations Table -->
-        <div class="col-lg-8 mb-4">
+        <div class="col-12 mb-4">
             <div class="card shadow-sm">
                 <div class="card-header bg-warning text-dark">
                     <h5 class="mb-0">Restaurant Reservations</h5>
@@ -252,8 +322,8 @@ $result2 = $conn->query($sql2);
                 </tbody>
             </table>
         </div>
-    </div>
-</div>
+      </div>
+   </div>
 <script>
 function showSection(sectionId){
     // Only hide sections that are toggleable

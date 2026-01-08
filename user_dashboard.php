@@ -111,7 +111,7 @@ body {
   <div class="container">
     <a class="navbar-brand" href="#">Welcome, <?php echo htmlspecialchars($username); ?></a>
     <div class="ms-auto">
-      <a href="index.html" class="btn btn-outline-light btn-sm">Logout</a>
+      <a href="index.php" class="btn btn-outline-light btn-sm">Logout</a>
     </div>
   </div>
 </nav>

@@ -1,144 +1,257 @@
-<?php
-session_start();
-$user_id = $_SESSION['user_id'] ?? 0;
+<?php session_start(); ?>
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
 
-// PHPMailer
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
+        <meta name="description" content="">
+        <meta name="author" content="">
 
-require 'vendor/autoload.php';
+        <title>Terim-Cafe Reservation</title>
 
-// Twilio
-use Twilio\Rest\Client;
+        <!-- CSS FILES -->                
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-// If form submitted
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,400;0,600;0,700;1,200;1,700&display=swap" rel="stylesheet">
+            
+        <link href="css/bootstrap.min.css" rel="stylesheet">
 
-    // Collect form data
-    $full_name = $_POST['booking-form-name'];
-    $phone     = $_POST['booking-form-phone'];
-    $email     = $_POST['booking-form-email'] ?? $_SESSION['email'] ?? null;
-    $time      = $_POST['booking-form-time'];
-    $date      = $_POST['booking-form-date'];
-    $people    = $_POST['booking-form-number'];
-    $message   = $_POST['booking-form-message'];
+        <link href="css/bootstrap-icons.css" rel="stylesheet">
 
-    // If user email exists (from login)
-    $email = $_SESSION['email'] ?? null;
+        <link href="css/vegas.min.css" rel="stylesheet">
 
-    // Connect to MySQL
-    $conn = new mysqli('localhost', 'root', '', 'munira');
-    if ($conn->connect_error) {
-        die("Database Connection Failed: " . $conn->connect_error);
-    }
+        <link href="css/terim.css" rel="stylesheet">
+    </head>
+    
+    <body class="reservation-page">
+                
+            <main>
+                <nav class="navbar navbar-expand-lg">                
+                    <div class="container">
+                        <a class="navbar-brand d-flex align-items-center" href="index.html">
+                            <img src="images/coffee-beans.png" class="navbar-brand-image img-fluid" alt="">
+                            TERIM
+                        </a>
+        
+                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                            <span class="navbar-toggler-icon"></span>
+                        </button>
+        
+<div class="collapse navbar-collapse" id="navbarNav">
+    <ul class="navbar-nav ms-lg-auto">
 
-    // Check for double booking (same date & time)
-    $stmt = $conn->prepare("SELECT id FROM reservations WHERE date = ? AND time = ?");
-    $stmt->bind_param("ss", $date, $time);
-    $stmt->execute();
-    $result = $stmt->get_result();
+        <li class="nav-item">
+            <a class="nav-link click-scroll" href="index.php#section_1">Home</a>
+        </li>
 
-    if ($result->num_rows > 0) {
-        echo "<h2>This time slot is already booked. Please choose another time.</h2>";
-        echo "<p><a href='reservation.html'>Back to form</a></p>";
-    } else {
+        <li class="nav-item">
+            <a class="nav-link click-scroll" href="index.php#section_2">About</a>
+        </li>
 
-        // Insert reservation
-$insert = $conn->prepare("
-    INSERT INTO reservations (user_id, full_name, phone, email, date, time, number_of_people, message)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-");
-$insert->bind_param("isssssis", $user_id, $full_name, $phone, $email, $date, $time, $people, $message);
-        if ($insert->execute()) {
+        <li class="nav-item">
+            <a class="nav-link click-scroll" href="index.php#section_3">Our Menu</a>
+        </li>
 
-            echo "<h2>Your reservation has been successfully placed!</h2>";
-            echo "<p><a href='reservation.html'>Make another reservation</a></p>";
+        <li class="nav-item">
+            <a class="nav-link click-scroll" href="index.php#section_4">Reviews</a>
+        </li>
 
-            // -------------------------------
-            // SEND EMAIL CONFIRMATION TO USER
-            // -------------------------------
-            if ($email) {
-                $mail = new PHPMailer(true);
-                try {
-                    $mail->isSMTP();
-                    $mail->Host = 'smtp.gmail.com';
-                    $mail->SMTPAuth = true;
-                    $mail->Username = 'yourgmail@gmail.com';
-                    $mail->Password = 'your_app_password';
-                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                    $mail->Port = 587;
-                    $mail->setFrom('yourgmail@gmail.com', 'Terim Restaurant');
-                    $mail->addAddress($email);
-                    $mail->Subject = 'Reservation Confirmation';
-                    $mail->Body =
-                        "Dear $full_name,\n\n" .
-                        "Your reservation has been received!\n\n" .
-                        "📅 Date: $date\n" .
-                        "⏰ Time: $time\n" .
-                        "👥 Number of People: $people\n\n" .
-                        "Thank you for choosing Terim Restaurant!";
-                    $mail->send();
-                } catch (Exception $e) {
-                    echo "<p>Email could not be sent. Error: {$mail->ErrorInfo}</p>";
-                }
-            }
+        <li class="nav-item">
+            <a class="nav-link click-scroll" href="index.php#section_5">Contact</a>
+        </li>
 
-            // -------------------------------
-            // SEND EMAIL TO ADMIN
-            // -------------------------------
-            $adminMail = new PHPMailer(true);
-            try {
-                $adminMail->isSMTP();
-                $adminMail->Host = 'smtp.gmail.com';
-                $adminMail->SMTPAuth = true;
-                $adminMail->Username = 'yourgmail@gmail.com';
-                $adminMail->Password = 'your_app_password';
-                $adminMail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                $adminMail->Port = 587;
-                $adminMail->setFrom('yourgmail@gmail.com', 'Terim Restaurant');
-                $adminMail->addAddress('admin@gmail.com');
-                $adminMail->Subject = 'New Reservation Received';
-                $adminMail->Body =
-                    "A new reservation has been made:\n\n" .
-                    "Full Name: $full_name\n" .
-                    "Phone: $phone\n" .
-                    "Date: $date\n" .
-                    "Time: $time\n" .
-                    "People: $people\n" .
-                    "Message: $message\n";
-                $adminMail->send();
-            } catch (Exception $e) {
-                echo "<p>Admin email failed: {$adminMail->ErrorInfo}</p>";
-            }
+        <li class="nav-item">
+            <a class="nav-link" href="login.html">Login</a>
+        </li>
 
-            // -------------------------------
-            // SEND SMS CONFIRMATION VIA TWILIO
-            // -------------------------------
-            $accountSid = 'TWILIO_ACCOUNT_SID';
-            $authToken  = 'TWILIO_AUTH_TOKEN';
-            $twilioNumber = '+12345678900';
-            $client = new Client($accountSid, $authToken);
+        <li class="nav-item">
+            <a class="nav-link" href="register.html">Register</a>
+        </li>
 
-            try {
-                $client->messages->create(
-                    $phone,
-                    [
-                        "from" => $twilioNumber,
-                        "body" => "Your reservation on $date at $time for $people people is confirmed. - Terim Restaurant"
-                    ]
-                );
-            } catch (Exception $e) {
-                echo "SMS failed: " . $e->getMessage();
-            }
+    </ul>
 
-        } else {
-            echo "Error saving reservation: " . $insert->error;
-        }
+    <div class="ms-lg-3">
+        <a class="btn custom-btn custom-border-btn" href="reservation.html">
+            Reservation
+            <i class="bi-arrow-up-right ms-2"></i>
+        </a>
+    </div>
+</div>
+                    </div>
+                </nav>
 
-        $insert->close();
-    }
+                <section class="booking-section section-padding">
+                <div class="container">
+                    <div class="row">
 
-    $stmt->close();
-    $conn->close();
-}
-?>
+                        <div class="col-lg-10 col-12 mx-auto">
+                            <div class="booking-form-wrap">
+                                <div class="row">
+                                    <div class="col-lg-7 col-12 p-0">
+                                    <?php if (!empty($_SESSION['reservation_success'])): ?>
+<div class="alert alert-success text-center">
+    <?= $_SESSION['reservation_success']; unset($_SESSION['reservation_success']); ?>
+</div>
+<?php endif; ?>
+
+<?php if (!empty($_SESSION['reservation_error'])): ?>
+<div class="alert alert-danger text-center">
+    <?= $_SESSION['reservation_error']; unset($_SESSION['reservation_error']); ?>
+</div>
+<?php endif; ?>
+   
+                                    <form class="custom-form booking-form" action="reservation_process.php" method="post" role="form">
+
+                                            <div class="text-center mb-4 pb-lg-2">
+                                                <em class="text-white">Fill out the booking form</em>
+
+                                                <h2 class="text-white">Book a table</h2>
+                                            </div>
+
+                                            <div class="booking-form-body">
+                                                <div class="row">
+                                                    <div class="col-lg-6 col-12">
+                                                        <input type="text" name="booking-form-name" id="booking-form-name" class="form-control" placeholder="Full Name" required>
+                                                    </div>
+
+                                                    <div class="col-lg-6 col-12">
+                                                        <input type="tel" class="form-control" name="booking-form-phone" placeholder="Phone: +2519XXXXXXXX" pattern="\+251[1-9][0-9]{8}" required>
+                                                    </div>
+                                                    <div class="col-lg-6 col-12">
+<input type="email" name="booking-form-email"
+value="<?= $_SESSION['email'] ?? '' ?>"
+id="booking-form-email" class="form-control" placeholder="Email" required>
+
+                                                    </div>
+
+                                                    <div class="col-lg-6 col-12">
+                                                        <input class="form-control" type="time" name="booking-form-time" value="18:30">
+                                                    </div>
+
+                                                    <div class="col-lg-6 col-12">
+                                                        <input type="date" name="booking-form-date" id="booking-form-date" class="form-control" placeholder="Date" required="">
+                                                    </div>
+
+                                                    <div class="col-lg-12 col-12">
+                                                        <input type="number" name="booking-form-number" id="booking-form-number" class="form-control" placeholder="Number of People" required="">
+
+                                                        <textarea name="booking-form-message" rows="3" class="form-control" id="booking-form-message" placeholder="Comment (Optional)"></textarea>
+                                                    </div>
+
+                                                    <div class="col-lg-4 col-md-10 col-8 mx-auto mt-2">
+                                                        <button type="submit" class="form-control">Submit</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </div>
+
+                                    <div class="col-lg-5 col-12 p-0">
+                                        <div class="booking-form-image-wrap">
+                                            
+                                            <img src="images/barman-with-fruits.jpg" class="booking-form-image img-fluid" alt="">
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+                <footer class="site-footer">
+                    <div class="container">
+                        <div class="row">
+
+                            <div class="col-lg-4 col-12 me-auto">
+                                <em class="text-white d-block mb-4">Where to find us?</em>
+
+                                <strong class="text-white">
+                                    <i class="bi-geo-alt me-2"></i>
+                                    Halaba Kulito south of  halaba general hospital, Ethiopia
+                                </strong>
+
+                                <ul class="social-icon mt-4">
+                                    <li class="social-icon-item">
+                                        <a href="#" class="social-icon-link bi-facebook">
+                                        </a>
+                                    </li>
+        
+                                    <li class="social-icon-item">
+                                        <a href="https://x.com/minthu" target="_new" class="social-icon-link bi-twitter">
+                                        </a>
+                                    </li>
+
+                                    <li class="social-icon-item">
+                                        <a href="#" class="social-icon-link bi-whatsapp">
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="col-lg-3 col-12 mt-4 mb-3 mt-lg-0 mb-lg-0">
+                                <em class="text-white d-block mb-4">Contact</em>
+
+                                <p class="d-flex mb-1">
+                                    <strong class="me-2">Phone:</strong>
+                                    <a href="tel: 305-240-9671" class="site-footer-link">
+                                      +251912345678
+                                    </a>
+                                </p>
+
+                                <p class="d-flex">
+                                    <strong class="me-2">Email:</strong>
+
+                                    <a href="mailto:info@yourgmail.com" class="site-footer-link">
+                                     terim@gmail.com
+                                    </a>
+                                </p>
+                            </div>
+
+
+                            <div class="col-lg-5 col-12">
+                                <em class="text-white d-block mb-4">Opening Hours.</em>
+
+                                <ul class="opening-hours-list">
+                                    <li class="d-flex">
+                                        Monday - Friday
+                                        <span class="underline"></span>
+
+                                        <strong>9:00 - 18:00</strong>
+                                    </li>
+
+                                    <li class="d-flex">
+                                        Saturday
+                                        <span class="underline"></span>
+
+                                        <strong>11:00 - 16:30</strong>
+                                    </li>
+
+                                    <li class="d-flex">
+                                        Sunday
+                                        <span class="underline"></span>
+
+                                        <strong>Closed</strong>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="col-lg-8 col-12 mt-4">
+                                <p class="copyright-text mb-0">Copyright © Redwan Seid 2025</p>
+                            </div>
+
+                    </div>
+                </footer>
+            </main>
+        <!-- JAVASCRIPT FILES -->
+        <script src="js/jquery.min.js"></script>
+        <script src="js/bootstrap.min.js"></script>
+        <script src="js/jquery.sticky.js"></script>
+        <script src="js/vegas.min.js"></script>
+        <script src="js/custom.js"></script>
+
+    </body>
+</html>

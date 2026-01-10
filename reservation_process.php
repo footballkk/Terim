@@ -10,9 +10,6 @@ use PHPMailer\PHPMailer\Exception;
 
 require 'vendor/autoload.php';
 
-// Twilio
-// use Twilio\Rest\Client;
-
 // If form submitted
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
@@ -25,15 +22,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $people    = $_POST['booking-form-number'];
     $message   = $_POST['booking-form-message'];
 
-    // If user email exists (from login)
-    // $email = $_SESSION['email'] ?? null;
-
     // Connect to MySQL
     $conn = new mysqli('localhost', 'root', '', 'munira');
     if ($conn->connect_error) {
         die("Database Connection Failed: " . $conn->connect_error);
     }
-
     // Check for double booking (same date & time)
     $stmt = $conn->prepare("SELECT id FROM reservations WHERE date = ? AND time = ?");
     $stmt->bind_param("ss", $date, $time);

@@ -402,8 +402,6 @@ foreach($categories as $cat) {
                         </div>
                     </div>
                 </section>
-
-
                 <section class="contact-section section-padding" id="section_5">
                     <div class="container">
                         <div class="row">   
